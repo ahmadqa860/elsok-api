@@ -28,7 +28,7 @@ class SellerProductsController extends Controller
     public function store(Request $request)
     {     
          $res = Product::create_new($request);
-         return $res;   
+         return response()->json($res, 200);
     }
 
     public function show($id)

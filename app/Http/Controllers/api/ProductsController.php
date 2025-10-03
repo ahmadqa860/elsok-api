@@ -38,6 +38,8 @@ class ProductsController extends Controller
         $seller = Seller::find($product->seller_id);
         $user = User::find($seller->user_id);
         $profile = DB::table('profiles')->where('user_id','=',$user->id)->first();
-        return response()->json($profile,200);
+        $city = DB::table('cities')->where('_id','=',$profile->citie_id)->first();
+        $profile_data = ['name'=> $profile->name, 'mobile'=> $profile->mobile, 'address'=> $profile->address, 'city'=> $city->arb_name];
+        return response()->json($profile_data,200);
     }
 }
