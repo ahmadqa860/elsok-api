@@ -7,6 +7,7 @@ use App\Http\Requests\ProductRequest;
 use App\Product;
 use App\Seller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SellerProductsController extends Controller
 {
@@ -85,7 +86,10 @@ class SellerProductsController extends Controller
         if ($sellerProducts = Seller::find($seller->id)->sellerProducts) {
             foreach ($sellerProducts as $product) {
                 if ($product->id == $id) {
-                    $product->delete();
+                    DB::transaction(function () use ($product) {
+                        $product->Images()->delete();
+                        $product->delete();
+                    });
                     return response()->json("Deleted", 200);
                 }
             }
