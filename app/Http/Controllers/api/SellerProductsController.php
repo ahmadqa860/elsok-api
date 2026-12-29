@@ -60,17 +60,16 @@ class SellerProductsController extends Controller
         return response()->json("product not found", 200);
     }
 
-    public function update(ProductRequest $request, $id)
+    public function update(Request $request, $id)
     {
         $seller = auth()->user()->seller;
         if ($sellerProducts = Seller::find($seller->id)->sellerProducts) {
             foreach ($sellerProducts as $product) {
                 if ($product->id == $id) {
-                    $product->category_id = $request['category_id'];
-                    $product->product_title = $request['product_title'];
-                    $product->product_description = $request['product_description'];
-                    $product->product_price = $request['product_price'];
-                    $product->product_url = $request['product_url'];
+                    $product->categorie_id = $request['categorie_id'] ?? $request['category_id'] ?? $product->categorie_id;
+                    $product->product_title = $request['product_title'] ?? $request['title'] ?? $product->product_title;
+                    $product->product_description = $request['product_description'] ?? $request['description'] ?? $product->product_description;
+                    $product->product_price = $request['product_price'] ?? $request['price'] ?? $product->product_price;
                     $product->save();
                     return response()->json("Updated", 200);
                 }
@@ -85,6 +84,13 @@ class SellerProductsController extends Controller
         if ($sellerProducts = Seller::find($seller->id)->sellerProducts) {
             foreach ($sellerProducts as $product) {
                 if ($product->id == $id) {
+                    foreach ($product->Images as $image) {
+                        $file = public_path('storage/images/' . $image->img_src);
+                        if (is_file($file)) {
+                            unlink($file);
+                        }
+                    }
+                    $product->Images()->delete();
                     $product->delete();
                     return response()->json("Deleted", 200);
                 }
