@@ -12,10 +12,10 @@ class Product extends Model
     {
         $product = new self();
         $product->seller_id = auth()->user()->seller->id;
-        $product->categorie_id = $request['categorie_id'];
-        $product->product_title = $request['product_title'];
-        $product->product_description = $request['product_description'];
-        $product->product_price = $request['product_price'];
+        $product->categorie_id = $request['categorie_id'] ?? $request['category_id'] ?? $request['category'] ?? null;
+        $product->product_title = $request['product_title'] ?? $request['title'] ?? $request['name'] ?? null;
+        $product->product_description = $request['product_description'] ?? $request['description'] ?? null;
+        $product->product_price = $request['product_price'] ?? $request['price'] ?? null;
         $product->save();
         $res = Product_image::create_new($product->id,$request);
         return $res; 
