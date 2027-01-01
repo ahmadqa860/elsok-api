@@ -9,33 +9,59 @@ class Profile extends Model
     static public function create_new($request)
     {
 
-        $profile = new self();
-        $profile->user_id = auth()->user()->id;
-        $profile->identity = $request['identity'];
-        $profile->name = $request['name'];
-        $profile->mobile = $request['mobile'];
-        $profile->city_id = $request['city_id'];
-        $profile->address = $request['address'];
-        $profile->save();
+        $userId = auth()->user()->id;
+        $profile = self::where('user_id', $userId)->first();
+
+        if ($profile) {
+            $profile->identity = $request['identity'];
+            $profile->name = $request['name'];
+            $profile->mobile = $request['mobile'];
+            $profile->city_id = $request['city_id'];
+            $profile->address = $request['address'];
+            $profile->save();
+        } else {
+            $profile = new self();
+            $profile->user_id = $userId;
+            $profile->identity = $request['identity'];
+            $profile->name = $request['name'];
+            $profile->mobile = $request['mobile'];
+            $profile->city_id = $request['city_id'];
+            $profile->address = $request['address'];
+            $profile->save();
+        }
 
         if ($request['userType'] == "owner") {
 
-            Shop_owner::create_new();
+            if (!Shop_owner::where('user_id', $userId)->exists()) {
+                Shop_owner::create_new();
+            }
 
             for ($i = 2; $i < 4; $i++) {
-                $permission = new User_permission;
-                $permission->user_id = $profile->user_id;
-                $permission->permission_id = $i;
-                $permission->save();
+                $exists = User_permission::where('user_id', $userId)
+                    ->where('permission_id', $i)
+                    ->exists();
+                if (!$exists) {
+                    $permission = new User_permission;
+                    $permission->user_id = $userId;
+                    $permission->permission_id = $i;
+                    $permission->save();
+                }
             }
         } else {
 
-            Seller::create_new();
+            if (!Seller::where('user_id', $userId)->exists()) {
+                Seller::create_new();
+            }
 
-            $permission = new User_permission;
-            $permission->user_id = $profile->user_id;
-            $permission->permission_id = 3;
-            $permission->save();
+            $exists = User_permission::where('user_id', $userId)
+                ->where('permission_id', 3)
+                ->exists();
+            if (!$exists) {
+                $permission = new User_permission;
+                $permission->user_id = $userId;
+                $permission->permission_id = 3;
+                $permission->save();
+            }
         }
     }
 

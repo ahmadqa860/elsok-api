@@ -85,6 +85,13 @@ class SellerProductsController extends Controller
         if ($sellerProducts = Seller::find($seller->id)->sellerProducts) {
             foreach ($sellerProducts as $product) {
                 if ($product->id == $id) {
+                    foreach ($product->Images as $image) {
+                        $path = public_path() . '/storage/images/' . $image->img_src;
+                        if (file_exists($path)) {
+                            unlink($path);
+                        }
+                        $image->delete();
+                    }
                     $product->delete();
                     return response()->json("Deleted", 200);
                 }
