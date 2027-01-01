@@ -31,6 +31,7 @@ class ShopProductsController extends Controller
     public function store(Request $request)
     {
         Shop_product::create_new($request);
+        return response()->json('created', 200);
     }
 
 
@@ -39,16 +40,14 @@ class ShopProductsController extends Controller
         $shopOwner = auth()->user()->shopOwner;
         $shops = $shopOwner->shops;
         foreach ($shops as $shop) {
-                $shopProducts = $shop->shopProducts;
-                foreach ($shopProducts as $shopProduct) {
-                    if($shopProduct->id == $id){
-                        $shopProduct->productImages;
-                        return $shopProduct;
-                    }
+            foreach ($shop->shopProducts as $shopProduct) {
+                if ($shopProduct->id == $id) {
+                    $shopProduct->load('productImages');
+                    return response()->json($shopProduct, 200);
                 }
-                return $shopProducts;
+            }
         }
-        return response()->json('no products found', 200);
+        return response()->json('product not found', 404);
     }
 
 

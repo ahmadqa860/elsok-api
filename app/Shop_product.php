@@ -29,7 +29,7 @@ class Shop_product extends Model
                 if ($product->id == $id) {
                     $product->product_price = $request['product_price'];
                     $product->product_title = $request['product_title'];
-                    $product->product_description = $request['product_discription'];
+                    $product->product_description = $request['product_description'] ?? $request['product_discription'] ?? $product->product_description;
                     $product->save();
                     return true;
                 }
@@ -39,23 +39,21 @@ class Shop_product extends Model
         return false;
     }
 
-/*      public static function delete($id)
+    public static function deleteProduct($id)
     {
-        $products = new Shop_product;
         $owner = auth()->user()->shopOwner;
         $shops = $owner->shops;
         foreach ($shops as $shop) {
-            $products = $shop->shopProducts;
-            foreach ($products as $product) {
+            foreach ($shop->shopProducts as $product) {
                 if ($product->id == $id) {
+                    $product->productImages()->delete();
                     $product->delete();
                     return true;
                 }
             }
         }
-
         return false;
-    }  */
+    }
 
 
     public function productImages()

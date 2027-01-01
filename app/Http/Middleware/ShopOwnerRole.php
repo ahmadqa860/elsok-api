@@ -17,6 +17,6 @@ class ShopOwnerRole
             }
         }
 
-        return response("not Allowed");
+        return response()->json(['message' => 'not allowed'], 403);
     }
 }
