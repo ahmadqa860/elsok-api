@@ -26,7 +26,17 @@ class SellerProductsController extends Controller
 
     /* public function store(ProductRequest $request) */
     public function store(Request $request)
-    {     
+    {
+        $request->validate([
+            'categorie_id' => 'required_without:category_id',
+            'category_id' => 'required_without:categorie_id',
+            'product_title' => 'required_without:title|string|max:255',
+            'title' => 'required_without:product_title|string|max:255',
+            'product_description' => 'nullable|string|max:5000',
+            'description' => 'nullable|string|max:5000',
+            'product_price' => 'required_without:price|numeric|min:0',
+            'price' => 'required_without:product_price|numeric|min:0',
+        ]);
          $res = Product::create_new($request);
          return response()->json($res, 200);
     }

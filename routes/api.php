@@ -12,12 +12,12 @@ Route::get('/index', function () {
     return view('welcome');
 });
 
-Route::post('login', 'api\UserController@login');
+Route::post('login', 'api\UserController@login')->middleware('throttle:10,1');
 
 Route::get('login', function () {
     return response()->json(['message' => 'Unauthenticated.'], 401);
 })->name('login');
-Route::post('register', 'api\UserController@register');
+Route::post('register', 'api\UserController@register')->middleware('throttle:10,1');
 
 Route::group(['middleware' => 'auth:api'], function () {
 

@@ -4,13 +4,30 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Product_image extends Model
 {
+    const ALLOWED_EXTENSIONS = ['png', 'jpeg', 'jpg', 'gif', 'bmp'];
+    const MAX_FILE_SIZE_KB = 5120;
+
+    /**
+     * Build a safe, unique file name for an uploaded image.
+     * Never trust the client-provided file name (path traversal /
+     * double-extension attacks).
+     */
+    static private function safeImageName($file)
+    {
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, self::ALLOWED_EXTENSIONS)) {
+            return null;
+        }
+        return date('d.m.Y.H.i.s') . '-' . Str::random(10) . '.' . $ext;
+    }
 
     static public function create_new($productId,$request=null){
 
-        $ex = ['png', 'jpeg', 'jpg', 'gif', 'bmp'];
+        $ex = self::ALLOWED_EXTENSIONS;
         
         $imagesCount = isset($_FILES['uploadImages']['name']) ? count($_FILES['uploadImages']['name']) : 0;
 
@@ -18,25 +35,29 @@ class Product_image extends Model
             if ($request->hasFile('uploadImages'))
             {
                 for($count = 0;$count < $imagesCount;$count++){
-                    
+
                     if (isset($_FILES['uploadImages']['name'][$count])) {
-                    
-                        $file_info = pathinfo(($_FILES['uploadImages']['name'][$count]));
-                        if (in_array(strtolower($file_info['extension']), $ex)) {
-                            if (isset($_FILES['uploadImages']['tmp_name'][$count]) && is_uploaded_file($_FILES['uploadImages']['tmp_name'][$count])) {
-                                $file = $request->file('uploadImages')[$count];
-                                $image_name = date('d.m.Y.H.i.s') . '-' . $file->getClientOriginalName();
-                                $request->file('uploadImages')[$count]->move(public_path() . '/storage/images', $image_name);
-                                $image = new self();
-                                $image->img_src = $image_name;
-                                $image->product_id = $productId;
-                                $image->save();
-                            }
+
+                        $tmpName = $_FILES['uploadImages']['tmp_name'][$count] ?? null;
+                        if (!$tmpName || !is_uploaded_file($tmpName)) {
+                            continue;
                         }
+                        $file = $request->file('uploadImages')[$count];
+                        if (!$file || $file->getSize() > self::MAX_FILE_SIZE_KB * 1024) {
+                            continue;
+                        }
+                        $image_name = self::safeImageName($file);
+                        if ($image_name === null) {
+                            continue;
+                        }
+                        $file->move(public_path() . '/storage/images', $image_name);
+                        $image = new self();
+                        $image->img_src = $image_name;
+                        $image->product_id = $productId;
+                        $image->save();
                     }
                 }
-                $url = Storage::url($image_name);
-                return $url;
+                return true;
             }else{
                 return false;
             }
@@ -48,11 +69,23 @@ class Product_image extends Model
                     $uploadImage = 'uploadImages'.$val;
                     if ($request->hasFile($uploadImage))
                     {
-                            if (isset($_FILES[$uploadImage]['tmp_name']) && is_uploaded_file($_FILES[$uploadImage]['tmp_name'])) {
-                                $file = $request->file($uploadImage);
-                                $image_name = date('d.m.Y.H.i.s') . '-' . $file->getClientOriginalName();
-                                $request->file($uploadImage)->move(public_path() . '/storage/images', $image_name);
-                            }
+                        $tmpName = $_FILES[$uploadImage]['tmp_name'] ?? null;
+                        if (!$tmpName || !is_uploaded_file($tmpName)) {
+                            continue;
+                        }
+                        $file = $request->file($uploadImage);
+                        if (!$file || $file->getSize() > self::MAX_FILE_SIZE_KB * 1024) {
+                            continue;
+                        }
+                        $image_name = self::safeImageName($file);
+                        if ($image_name === null) {
+                            continue;
+                        }
+                        $file->move(public_path() . '/storage/images', $image_name);
+                        $image = new self();
+                        $image->img_src = $image_name;
+                        $image->product_id = $productId;
+                        $image->save();
                     }
             }
             return true;
