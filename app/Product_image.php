@@ -3,99 +3,52 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
 
 class Product_image extends Model
 {
-    const ALLOWED_EXTENSIONS = ['png', 'jpeg', 'jpg', 'gif', 'bmp'];
-    const MAX_FILE_SIZE_KB = 5120;
+    private const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+    private const MAX_SIZE = 5242880; // 5 MB
 
-    /**
-     * Build a safe, unique file name for an uploaded image.
-     * Never trust the client-provided file name (path traversal /
-     * double-extension attacks).
-     */
-    static private function safeImageName($file)
+    static public function create_new($productId, $request = null)
     {
-        $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, self::ALLOWED_EXTENSIONS)) {
-            return null;
+        if (!$request) {
+            return 0;
         }
-        return date('d.m.Y.H.i.s') . '-' . Str::random(10) . '.' . $ext;
-    }
 
-    static public function create_new($productId,$request=null){
-
-        $ex = self::ALLOWED_EXTENSIONS;
-        
-        $imagesCount = isset($_FILES['uploadImages']['name']) ? count($_FILES['uploadImages']['name']) : 0;
-
-        if($request && $request->device ==='web'){
-            if ($request->hasFile('uploadImages'))
-            {
-                for($count = 0;$count < $imagesCount;$count++){
-
-                    if (isset($_FILES['uploadImages']['name'][$count])) {
-
-                        $tmpName = $_FILES['uploadImages']['tmp_name'][$count] ?? null;
-                        if (!$tmpName || !is_uploaded_file($tmpName)) {
-                            continue;
-                        }
-                        $file = $request->file('uploadImages')[$count];
-                        if (!$file || $file->getSize() > self::MAX_FILE_SIZE_KB * 1024) {
-                            continue;
-                        }
-                        $image_name = self::safeImageName($file);
-                        if ($image_name === null) {
-                            continue;
-                        }
-                        $file->move(public_path() . '/storage/images', $image_name);
-                        $image = new self();
-                        $image->img_src = $image_name;
-                        $image->product_id = $productId;
-                        $image->save();
-                    }
+        $files = [];
+        if ($request->hasFile('uploadImages')) {
+            $files = (array) $request->file('uploadImages');
+        } else {
+            // Android clients send uploadImages0, uploadImages1, ...
+            foreach ($request->allFiles() as $key => $file) {
+                if (str_starts_with((string) $key, 'uploadImages')) {
+                    $files[] = $file;
                 }
-                return true;
-            }else{
-                return false;
             }
         }
-        if($request && $request->device ==='android'){
-            $imagesCount = count($request)-5;
-            for($i=0;$i<$imagesCount;$i++){
-                    $val=strval($i);
-                    $uploadImage = 'uploadImages'.$val;
-                    if ($request->hasFile($uploadImage))
-                    {
-                        $tmpName = $_FILES[$uploadImage]['tmp_name'] ?? null;
-                        if (!$tmpName || !is_uploaded_file($tmpName)) {
-                            continue;
-                        }
-                        $file = $request->file($uploadImage);
-                        if (!$file || $file->getSize() > self::MAX_FILE_SIZE_KB * 1024) {
-                            continue;
-                        }
-                        $image_name = self::safeImageName($file);
-                        if ($image_name === null) {
-                            continue;
-                        }
-                        $file->move(public_path() . '/storage/images', $image_name);
-                        $image = new self();
-                        $image->img_src = $image_name;
-                        $image->product_id = $productId;
-                        $image->save();
-                    }
+
+        $saved = 0;
+        foreach ($files as $file) {
+            if (!$file instanceof UploadedFile || !$file->isValid()) {
+                continue;
             }
-            return true;
+            if (!in_array($file->getMimeType(), self::ALLOWED_MIMES, true) || $file->getSize() > self::MAX_SIZE) {
+                continue;
+            }
+
+            $imageName = date('d.m.Y.H.i.s') . '-' . $file->hashName();
+            $file->storeAs('images', $imageName, 'public');
+
+            $image = new self();
+            $image->img_src = $imageName;
+            $image->product_id = $productId;
+            $image->save();
+            $saved++;
         }
 
-
-        return true;
+        return $saved;
     }
-
-
 
     protected $hidden = [
         'id', 'created_at', 'updated_at', 'product_id'
