@@ -13,6 +13,10 @@ Route::get('/index', function () {
 });
 
 Route::post('login', 'api\UserController@login');
+
+Route::get('login', function () {
+    return response()->json(['message' => 'Unauthenticated.'], 401);
+})->name('login');
 Route::post('register', 'api\UserController@register');
 
 Route::group(['middleware' => 'auth:api'], function () {
@@ -29,8 +33,12 @@ Route::group(['middleware' => 'auth:api'], function () {
 
     Route::resource('seller', 'api\SellerController');
     Route::resource('seller-products', 'api\SellerProductsController');
+    Route::apiResource('my-listings', 'api\SellerProductsController');
 });
 
+Route::get('listings', 'api\ProductsController@getProducts');
+Route::get('listings/{id}', 'api\ProductsController@getProductDetails');
+Route::get('listings/{id}/contact', 'api\ProductsController@getProductContactDetails');
 Route::get('shop/products', 'api\ProductsController@getProducts');
 Route::get('shop/products/{id}', 'api\ProductsController@getProductDetails');
 Route::get('shop/productContact/{id}','api\ProductsController@getProductContactDetails');

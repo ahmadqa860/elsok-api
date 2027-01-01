@@ -12,9 +12,9 @@ class Product_image extends Model
 
         $ex = ['png', 'jpeg', 'jpg', 'gif', 'bmp'];
         
-        $imagesCount = count($_FILES['uploadImages']['name']);
+        $imagesCount = isset($_FILES['uploadImages']['name']) ? count($_FILES['uploadImages']['name']) : 0;
 
-        if($request->device ==='web'){
+        if($request && $request->device ==='web'){
             if ($request->hasFile('uploadImages'))
             {
                 for($count = 0;$count < $imagesCount;$count++){
@@ -41,7 +41,7 @@ class Product_image extends Model
                 return false;
             }
         }
-        if($request->device ==='android'){
+        if($request && $request->device ==='android'){
             $imagesCount = count($request)-5;
             for($i=0;$i<$imagesCount;$i++){
                     $val=strval($i);
