@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 
-class ShopOwnerRole
+class AdminRole
 {
     public function handle($request, Closure $next)
     {

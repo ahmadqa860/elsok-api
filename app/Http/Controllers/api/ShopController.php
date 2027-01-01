@@ -58,7 +58,7 @@ class ShopController extends Controller
             }
         }
 
-        return response("shop not found", 200);
+        return response()->json('shop not found', 404);
     }
 
     /**
@@ -100,9 +100,9 @@ class ShopController extends Controller
         foreach ($shops as $shop) {
             if ($shop->id == $id) {
                 $shop->delete();
-                return "success";
+                return response()->json('deleted', 200);
             }
         }
-        return "not found";
+        return response()->json('shop not found', 404);
     }
 }
